@@ -1,0 +1,58 @@
+<!-- Shared Buy / Sell Trade Modal -->
+<div class="modal fade" id="tradeModal" tabindex="-1" aria-labelledby="tradeModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="tradeModalLabel">Place Order</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form id="tradeForm" method="POST" action="{{ url_for('main.buy_stock') }}">
+        <div class="modal-body">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="symbol" id="tradeSymbolInput">
+          <input type="hidden" name="next" value="{{ request.full_path }}">
+
+          <div class="d-flex justify-content-between align-items-center bg-light rounded-3 p-3 mb-3">
+            <div>
+              <div class="fw-bold fs-5" id="tradeStockSymbol">AAPL</div>
+              <div class="small text-muted" id="tradeStockName">Apple Inc.</div>
+            </div>
+            <div class="text-end">
+              <div class="small text-muted">Current Price</div>
+              <div class="fw-bold fs-5 tabular-nums" id="tradeStockPrice">$0.00</div>
+            </div>
+          </div>
+
+          <div class="row g-2 mb-3 text-center">
+            <div class="col-6">
+              <div class="border rounded-3 p-2">
+                <div class="small text-muted">Cash Available</div>
+                <div class="fw-semibold tabular-nums" id="tradeCashAvailable">${{ "{:,.2f}".format(current_user.cash_balance) }}</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="border rounded-3 p-2">
+                <div class="small text-muted">Shares Owned</div>
+                <div class="fw-semibold tabular-nums" id="tradeSharesOwned">0</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="tradeQuantity" class="form-label fw-medium">Quantity (Shares)</label>
+            <input type="number" class="form-control form-control-lg tabular-nums" id="tradeQuantity" name="quantity" min="1" max="1000000" value="1" required>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center border-top pt-3">
+            <span class="text-muted fw-medium">Estimated Order Total</span>
+            <span class="fs-4 fw-bold tabular-nums" id="tradeEstimatedTotal">$0.00</span>
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" id="tradeSubmitBtn" class="btn btn-success px-4 fw-semibold">Confirm Buy</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Stocker – Cloud-Based Stock Trading Platform{% endblock %}
+
+{% block content %}
+<section class="hero-card rounded-4 p-4 p-lg-5 text-white mb-4 shadow">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-7">
+      <span class="badge bg-success-subtle text-success-emphasis mb-3 px-3 py-2">
+        <i class="bi bi-cloud-check me-1"></i>Flask + AWS EC2 / DynamoDB / SNS / IAM
+      </span>
+      <h1 class="display-5 fw-bold mb-3">Simulated Cloud Stock Trading, Built for Speed &amp; Security.</h1>
+      <p class="lead text-light opacity-75 mb-4">
+        Explore live simulated market prices, execute paper trades, track your weighted portfolio performance, and receive instant trade notifications.
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('auth.register') }}" class="btn btn-success btn-lg px-4">
+          <i class="bi bi-person-plus me-2"></i>Create Free Account
+        </a>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg px-4">
+          <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+        </a>
+        <a href="{{ url_for('auth.admin_login') }}" class="btn btn-outline-warning btn-lg px-4">
+          <i class="bi bi-shield-lock me-2"></i>Admin Portal
+        </a>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="bg-dark bg-opacity-50 border border-light border-opacity-10 rounded-4 p-4">
+        <h6 class="text-uppercase text-info small fw-semibold mb-3">Featured Market Snapshot</h6>
+        <div class="d-flex flex-column gap-2">
+          {% for stock in featured_stocks %}
+            {% set change = stock.price - stock.previous_close %}
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom border-secondary border-opacity-25">
+              <div>
+                <div class="fw-bold">{{ stock.symbol }}</div>
+                <div class="small text-light opacity-75">{{ stock.name }}</div>
+              </div>
+              <div class="text-end tabular-nums">
+                <div class="fw-semibold">${{ "{:,.2f}".format(stock.price) }}</div>
+                <div class="small {% if change >= 0 %}text-success{% else %}text-danger{% endif %}">
+                  {% if change >= 0 %}+{% endif %}{{ "{:,.2f}".format(change) }}
+                </div>
+              </div>
+            </div>
+          {% else %}
+            <p class="small text-light opacity-75 mb-0">Sign in to browse available stocks.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="row g-4">
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body p-4">
+        <div class="feature-icon bg-primary-subtle text-primary mb-3"><i class="bi bi-lightning-charge"></i></div>
+        <h5 class="fw-bold">Simulated Trading Engine</h5>
+        <p class="text-muted mb-0">Search equities, inspect price trend charts, and buy or sell shares with automatic balance &amp; average cost-basis tracking.</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body p-4">
+        <div class="feature-icon bg-success-subtle text-success mb-3"><i class="bi bi-database-lock"></i></div>
+        <h5 class="fw-bold">AWS DynamoDB &amp; SNS</h5>
+        <p class="text-muted mb-0">Powered by boto3 with least-privilege IAM roles, DynamoDB persistence, and SNS email notifications—plus a zero-cost Local Dev Mode.</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body p-4">
+        <div class="feature-icon bg-warning-subtle text-warning mb-3"><i class="bi bi-shield-check"></i></div>
+        <h5 class="fw-bold">Defense-in-Depth Security</h5>
+        <p class="text-muted mb-0">Cryptographic password hashing, CSRF protection, strict input validation, role-based access control, and HTTPS reverse proxy support.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – Stocker{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-1">Trading Dashboard</h2>
+    <p class="text-muted mb-0">Overview of your simulated portfolio, market prices, and recent orders.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <form method="POST" action="{{ url_for('main.user_simulate_tick') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ url_for('main.dashboard') }}">
+      <button type="submit" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-repeat me-1"></i>Simulate Market Tick
+      </button>
+    </form>
+    <a href="{{ url_for('main.stocks') }}" class="btn btn-primary">
+      <i class="bi bi-cart-plus me-1"></i>Trade Stocks
+    </a>
+  </div>
+</div>
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="card border-0 shadow-sm kpi-card h-100">
+      <div class="card-body">
+        <div class="text-muted small text-uppercase fw-semibold">Net Worth</div>
+        <div class="fs-3 fw-bold tabular-nums mt-1">${{ "{:,.2f}".format(summary.net_worth) }}</div>
+        <div class="small text-muted">Cash + Holdings</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card border-0 shadow-sm kpi-card h-100">
+      <div class="card-body">
+        <div class="text-muted small text-uppercase fw-semibold">Cash Balance</div>
+        <div class="fs-3 fw-bold tabular-nums mt-1 text-primary">${{ "{:,.2f}".format(summary.cash_balance) }}</div>
+        <div class="small text-muted">Available to invest</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card border-0 shadow-sm kpi-card h-100">
+      <div class="card-body">
+        <div class="text-muted small text-uppercase fw-semibold">Portfolio Value</div>
+        <div class="fs-3 fw-bold tabular-nums mt-1">${{ "{:,.2f}".format(summary.holdings_value) }}</div>
+        <div class="small text-muted">{{ summary.holdings|length }} position(s)</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card border-0 shadow-sm kpi-card h-100">
+      <div class="card-body">
+        <div class="text-muted small text-uppercase fw-semibold">Unrealized P&amp;L</div>
+        <div class="fs-3 fw-bold tabular-nums mt-1 {% if summary.total_unrealized_pl >= 0 %}text-success{% else %}text-danger{% endif %}">
+          {% if summary.total_unrealized_pl >= 0 %}+{% endif %}${{ "{:,.2f}".format(summary.total_unrealized_pl) }}
+        </div>
+        <div class="small {% if summary.total_unrealized_pl_pct >= 0 %}text-success{% else %}text-danger{% endif %}">
+          {% if summary.total_unrealized_pl_pct >= 0 %}+{% endif %}{{ "{:,.2f}".format(summary.total_unrealized_pl_pct) }}%
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white border-0 pt-3 px-4 d-flex justify-content-between align-items-center">
+        <div>
+          <h5 class="fw-bold mb-0">Market Price Trend</h5>
+          <small class="text-muted">Select a stock to inspect recent simulated ticks</small>
+        </div>
+        <select id="dashboardStockSelect" class="form-select form-select-sm w-auto">
+          {% for stock in stocks %}
+            <option value="{{ stock.symbol }}">{{ stock.symbol }} – {{ stock.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="card-body px-4 pb-4">
+        <div class="chart-container">
+          <canvas id="dashboardPriceChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white border-0 pt-3 px-4">
+        <h5 class="fw-bold mb-0">Portfolio Allocation</h5>
+        <small class="text-muted">Current equity distribution</small>
+      </div>
+      <div class="card-body px-4 pb-4 d-flex flex-column justify-content-center">
+        {% if summary.holdings %}
+          <div class="chart-container-sm">
+            <canvas id="dashboardAllocationChart"></canvas>
+          </div>
+        {% else %}
+          <div class="text-center text-muted py-5">
+            <i class="bi bi-pie-chart fs-1 d-block mb-2 opacity-50"></i>
+            <p class="mb-2">No stocks owned yet.</p>
+            <a href="{{ url_for('main.stocks') }}" class="btn btn-sm btn-outline-primary">Browse Stocks</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Top Stocks & Recent Transactions -->
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white border-0 pt-3 px-4 d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0">Available Stocks</h5>
+        <a href="{{ url_for('main.stocks') }}" class="btn btn-sm btn-link text-decoration-none">View All &rarr;</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-4">Symbol</th>
+              <th>Company</th>
+              <th class="text-end">Price</th>
+              <th class="text-end">Change</th>
+              <th class="text-end pe-4">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for stock in stocks[:6] %}
+              {% set diff = stock.price - stock.previous_close %}
+              {% set pct = (diff / stock.previous_close * 100) if stock.previous_close else 0 %}
+              <tr>
+                <td class="ps-4 fw-bold">{{ stock.symbol }}</td>
+                <td>
+                  <div class="fw-medium">{{ stock.name }}</div>
+                  <small class="text-muted">{{ stock.sector }}</small>
+                </td>
+                <td class="text-end tabular-nums fw-semibold">${{ "{:,.2f}".format(stock.price) }}</td>
+                <td class="text-end tabular-nums {% if diff >= 0 %}text-success{% else %}text-danger{% endif %}">
+                  {% if diff >= 0 %}+{% endif %}{{ "{:,.2f}".format(pct) }}%
+                </td>
+                <td class="text-end pe-4">
+                  <button type="button"
+                          class="btn btn-sm btn-success trade-trigger"
+                          data-bs-toggle="modal"
+                          data-bs-target="#tradeModal"
+                          data-action="BUY"
+                          data-symbol="{{ stock.symbol }}"
+                          data-name="{{ stock.name }}"
+                          data-price="{{ stock.price }}"
+                          data-owned="{{ owned_map.get(stock.symbol, 0) }}">
+                    Buy
+                  </button>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white border-0 pt-3 px-4 d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0">Recent Transactions</h5>
+        <a href="{{ url_for('main.transactions') }}" class="btn btn-sm btn-link text-decoration-none">History &rarr;</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-4">Order</th>
+              <th>Qty</th>
+              <th class="text-end pe-4">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for tx in recent_transactions %}
+              <tr>
+                <td class="ps-4">
+                  <span class="badge {% if tx.action == 'BUY' %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %} me-1">
+                    {{ tx.action }}
+                  </span>
+                  <strong>{{ tx.symbol }}</strong>
+                  <div class="small text-muted">{{ tx.timestamp[:16]|replace('T', ' ') }} UTC</div>
+                </td>
+                <td class="tabular-nums">{{ tx.quantity }} @ ${{ "{:,.2f}".format(tx.price) }}</td>
+                <td class="text-end pe-4 tabular-nums fw-semibold">${{ "{:,.2f}".format(tx.total_amount) }}</td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="3" class="text-center text-muted py-4">No transactions recorded yet.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% include "partials/trade_modal.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.STOCKER_STOCKS = {{ stocks | tojson }};
+  window.STOCKER_HOLDINGS = {{ summary.holdings | tojson }};
+  window.STOCKER_USER_CASH = {{ summary.cash_balance | tojson }};
+</script>
+{% endblock %}

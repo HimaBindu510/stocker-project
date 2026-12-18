@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Stocks – Stocker{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-1">Stock Marketplace</h2>
+    <p class="text-muted mb-0">Search available simulated stocks, inspect charts, and execute Buy or Sell orders.</p>
+  </div>
+  <form method="POST" action="{{ url_for('main.user_simulate_tick') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ request.full_path }}">
+    <button type="submit" class="btn btn-outline-secondary">
+      <i class="bi bi-arrow-repeat me-1"></i>Simulate Price Tick
+    </button>
+  </form>
+</div>
+
+<!-- Search & Filter Bar -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <form method="GET" action="{{ url_for('main.stocks') }}" class="row g-2 align-items-center">
+      <div class="col-md-6">
+        <div class="input-group">
+          <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+          <input type="text" class="form-control" id="stockSearchInput" name="q" value="{{ query }}" placeholder="Search by symbol, company name, or sector...">
+        </div>
+      </div>
+      <div class="col-md-3">
+        <select name="sector" class="form-select">
+          <option value="">All Sectors</option>
+          {% for sec in sectors %}
+            <option value="{{ sec }}" {% if selected_sector == sec %}selected{% endif %}>{{ sec }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Search</button>
+        {% if query or selected_sector %}
+          <a href="{{ url_for('main.stocks') }}" class="btn btn-outline-secondary">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Stock Cards Grid -->
+<div class="row g-3 mb-4" id="stockCardsGrid">
+  {% for stock in stocks %}
+    {% set diff = stock.price - stock.previous_close %}
+    {% set pct = (diff / stock.previous_close * 100) if stock.previous_close else 0 %}
+    {% set owned = owned_map.get(stock.symbol, 0) %}
+    <div class="col-12 col-sm-6 col-lg-4 col-xl-3 stock-card-item" data-search="{{ (stock.symbol ~ ' ' ~ stock.name ~ ' ' ~ stock.sector)|lower }}">
+      <div class="card border-0 shadow-sm h-100 stock-card">
+        <div class="card-body d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <span class="badge bg-dark-subtle text-dark-emphasis mb-1">{{ stock.sector }}</span>
+              <h5 class="fw-bold mb-0">{{ stock.symbol }}</h5>
+              <div class="small text-muted text-truncate" style="max-width: 170px;" title="{{ stock.name }}">{{ stock.name }}</div>
+            </div>
+            <div class="text-end tabular-nums">
+              <div class="fs-5 fw-bold">${{ "{:,.2f}".format(stock.price) }}</div>
+              <span class="badge {% if diff >= 0 %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %}">
+                {% if diff >= 0 %}+{% endif %}{{ "{:,.2f}".format(pct) }}%
+              </span>
+            </div>
+          </div>
+
+          <p class="small text-muted flex-grow-1 mb-3">{{ stock.description }}</p>
+
+          {% if owned > 0 %}
+            <div class="small text-primary fw-medium mb-2">
+              <i class="bi bi-briefcase me-1"></i>Owned: {{ owned }} share(s)
+            </div>
+          {% endif %}
+
+          <div class="d-flex gap-2 mt-auto">
+            <button type="button"
+                    class="btn btn-success btn-sm flex-grow-1 trade-trigger"
+                    data-bs-toggle="modal"
+                    data-bs-target="#tradeModal"
+                    data-action="BUY"
+                    data-symbol="{{ stock.symbol }}"
+                    data-name="{{ stock.name }}"
+                    data-price="{{ stock.price }}"
+                    data-owned="{{ owned }}">
+              Buy
+            </button>
+            <button type="button"
+                    class="btn btn-outline-danger btn-sm flex-grow-1 trade-trigger"
+                    {% if owned <= 0 %}disabled{% endif %}
+                    data-bs-toggle="modal"
+                    data-bs-target="#tradeModal"
+                    data-action="SELL"
+                    data-symbol="{{ stock.symbol }}"
+                    data-name="{{ stock.name }}"
+                    data-price="{{ stock.price }}"
+                    data-owned="{{ owned }}">
+              Sell
+            </button>
+            <button type="button"
+                    class="btn btn-outline-secondary btn-sm chart-trigger"
+                    data-bs-toggle="modal"
+                    data-bs-target="#chartModal"
+                    data-symbol="{{ stock.symbol }}"
+                    title="View Price Chart">
+              <i class="bi bi-graph-up"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div class="col-12">
+      <div class="card border-0 shadow-sm p-5 text-center text-muted">
+        <i class="bi bi-search fs-1 mb-2 opacity-50"></i>
+        <h5>No matching stocks found</h5>
+        <p class="mb-0">Try clearing your search filter.</p>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- Stock Chart Modal -->
+<div class="modal fade" id="chartModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="chartModalTitle">Stock Price History</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="chart-container">
+          <canvas id="modalStockChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% include "partials/trade_modal.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.STOCKER_STOCKS = {{ stocks | tojson }};
+  window.STOCKER_USER_CASH = {{ current_user.cash_balance | tojson }};
+</script>
+{% endblock %}

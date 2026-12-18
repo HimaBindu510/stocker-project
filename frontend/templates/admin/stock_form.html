@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Add Stock' if mode == 'add' else 'Edit ' ~ stock.symbol }} – Stocker Admin{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-header bg-white border-0 pt-4 px-4">
+        <h4 class="fw-bold mb-0">
+          {{ 'Add New Stock Listing' if mode == 'add' else 'Update Stock: ' ~ stock.symbol }}
+        </h4>
+      </div>
+      <div class="card-body p-4">
+        <form method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="mb-3">
+            <label for="symbol" class="form-label fw-medium">Ticker Symbol</label>
+            <input type="text"
+                   class="form-control text-uppercase"
+                   id="symbol"
+                   name="symbol"
+                   value="{{ form_data.get('symbol', '') }}"
+                   {% if mode == 'edit' %}readonly{% else %}required maxlength="10"{% endif %}
+                   placeholder="e.g. AAPL">
+          </div>
+
+          <div class="mb-3">
+            <label for="name" class="form-label fw-medium">Company Name</label>
+            <input type="text"
+                   class="form-control"
+                   id="name"
+                   name="name"
+                   value="{{ form_data.get('name', '') }}"
+                   required
+                   maxlength="100"
+                   placeholder="e.g. Apple Inc.">
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label for="sector" class="form-label fw-medium">Sector</label>
+              <input type="text"
+                     class="form-control"
+                     id="sector"
+                     name="sector"
+                     value="{{ form_data.get('sector', '') }}"
+                     maxlength="60"
+                     placeholder="Technology">
+            </div>
+            <div class="col-sm-6">
+              <label for="price" class="form-label fw-medium">Price (USD)</label>
+              <input type="number"
+                     step="0.01"
+                     min="0.01"
+                     max="100000"
+                     class="form-control tabular-nums"
+                     id="price"
+                     name="price"
+                     value="{{ form_data.get('price', '') }}"
+                     required
+                     placeholder="150.00">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="description" class="form-label fw-medium">Description</label>
+            <textarea class="form-control" id="description" name="description" rows="3" maxlength="300">{{ form_data.get('description', '') }}</textarea>
+          </div>
+
+          {% if mode == 'edit' %}
+            <div class="form-check form-switch mb-4">
+              <input class="form-check-input" type="checkbox" role="switch" id="is_active" name="is_active" {% if form_data.get('is_active') in (True, 'on', 'true') %}checked{% endif %}>
+              <label class="form-check-label" for="is_active">Available for user trading (Active)</label>
+            </div>
+          {% endif %}
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary px-4">
+              {{ 'Create Stock' if mode == 'add' else 'Save Changes' }}
+            </button>
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

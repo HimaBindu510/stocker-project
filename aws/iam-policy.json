@@ -1,0 +1,34 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "StockerDynamoDBTableAccess",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:Query",
+        "dynamodb:Scan",
+        "dynamodb:DescribeTable"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:us-east-1:*:table/stocker_users",
+        "arn:aws:dynamodb:us-east-1:*:table/stocker_users/index/email-index",
+        "arn:aws:dynamodb:us-east-1:*:table/stocker_stocks",
+        "arn:aws:dynamodb:us-east-1:*:table/stocker_portfolios",
+        "arn:aws:dynamodb:us-east-1:*:table/stocker_transactions"
+      ]
+    },
+    {
+      "Sid": "StockerSNSPublishAccess",
+      "Effect": "Allow",
+      "Action": [
+        "sns:Publish",
+        "sns:Subscribe"
+      ],
+      "Resource": "arn:aws:sns:us-east-1:*:stocker-notifications"
+    }
+  ]
+}

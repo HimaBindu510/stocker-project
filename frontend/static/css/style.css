@@ -1,0 +1,91 @@
+/* Stocker Modern Fintech Theme */
+
+:root {
+  --stocker-navy: #0f172a;
+  --stocker-slate: #1e293b;
+  --stocker-accent: #2563eb;
+  --stocker-emerald: #10b981;
+}
+
+body {
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background-color: #f4f6fb;
+}
+
+.stocker-navbar {
+  background: linear-gradient(90deg, var(--stocker-navy) 0%, var(--stocker-slate) 100%);
+}
+
+.brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #2563eb, #10b981);
+  color: #fff;
+}
+
+.env-badge {
+  font-size: 0.68rem;
+  vertical-align: middle;
+}
+
+.cash-pill {
+  background-color: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.hero-card {
+  background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%);
+}
+
+.feature-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+}
+
+.kpi-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+}
+
+.stock-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stock-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0.5rem 1.25rem rgba(15, 23, 42, 0.1) !important;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-container {
+  position: relative;
+  height: 280px;
+  width: 100%;
+}
+
+.chart-container-sm {
+  position: relative;
+  height: 230px;
+  width: 100%;
+}
+
+@media (max-width: 576px) {
+  .chart-container {
+    height: 220px;
+  }
+}
